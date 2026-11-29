@@ -280,7 +280,7 @@ def main(argv=None, out=sys.stdout, err=sys.stderr):
     paths = files(root, patterns)
     for path in paths:
         with open(path, encoding="utf-8") as f:
-            found, count = check(os.path.relpath(path, root), f.read(), lambda s: bash_n(s, bash))
+            found, count = check(os.path.relpath(path, root).replace(os.sep, "/"), f.read(), lambda s: bash_n(s, bash))
         errors += found
         checked += count
     for error in errors:
