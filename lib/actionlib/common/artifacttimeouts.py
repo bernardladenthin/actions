@@ -168,7 +168,7 @@ def main(argv=None, out=sys.stdout, err=sys.stderr):
         if os.path.basename(path) in exempt:
             continue
         with open(path, encoding="utf-8") as f:
-            found, count = check(os.path.relpath(path, root), f.read(), max_minutes)
+            found, count = check(os.path.relpath(path, root).replace(os.sep, "/"), f.read(), max_minutes)
         failures += found
         steps += count
         checked += 1
