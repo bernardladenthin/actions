@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Bernard Ladenthin <bernard.ladenthin@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Claude Code review of a pull request
+description: >-
+  Checks out the pull request and has Claude review it: a top-level comment and inline comments,
+  no other GitHub access. The model, the prompt, the allowed tools and the version of
+  claude-code-action live here, for every repository. A composite action and not a reusable
+  workflow: claude-code-action exchanges an app token for the workflow file of the job it runs in,
+  which has to be the caller's. The job needs `contents: read`, `pull-requests: write`,
+  `issues: read` and `id-token: write`; the caller is
+  templates/common/.github/workflows/claude-code-review.yml.
+inputs:
+  anthropic-api-key:
+    description: The API key (pass a secret).
+    required: true
+  model:
+    description: The model that reviews.
+    required: false
+    default: claude-haiku-5-5
+runs:
+  using: composite
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 1
+    - name: Run Claude Code Review
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+      with:
+        anthropic_api_key: ${{ inputs.anthropic-api-key }}
+        prompt: |
+          REPO: ${{ github.repository }}
+          PR NUMBER: ${{ github.event.pull_request.number }}
+          Please review this pull request focusing on code quality, potential bugs, and security issues.
+          Use `gh pr comment` for top-level feedback.
+          Use `mcp__github_inline_comment__create_inline_comment` (with `confirmed: true`) for specific code issues.
+          Only post GitHub comments - don't submit review text as messages.
+        claude_args: '--model ${{ inputs.model }} --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"'
