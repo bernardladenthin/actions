@@ -42,6 +42,7 @@ repository: a composite action can reach a sibling only through a hard-coded ref
 | `common/check-artifact-timeouts` | every `upload-artifact` / `download-artifact` step of the workflows has the timeout the repository variable `ARTIFACT_TIMEOUT_MINUTES` sets, with a default in the workflow ([below](#artifact-timeouts)) |
 | `common/check-dependabot` | every entry of `.github/dependabot.yml` runs weekly on Saturday and has a group ([below](#dependabot)) |
 | `common/check-proof-escapes` | no escape hatch (`sorry`, `axiom`, `PROOF OMITTED`, `assume`, a switched-off check) in the TLA+, Lean, Coq, Isabelle, Dafny and JML sources, or an exemption with a reason says why ([below](#proof-escapes)) |
+| `common/claude-review` | Claude reviews the pull request (`templates/common/.github/workflows/claude-code-review.yml` calls it): the model, the prompt and the version of claude-code-action for every repository, in one place |
 | `common/print-host-info` | prints the runner's CPU (Linux, macOS, Windows) |
 | `common/verify-gpg-key` | imports the signing key and signs and verifies a throwaway payload, printing only public metadata |
 | `java/finalize-publication` | the gate of the signed Maven publication: collect, verify, freeze, secure ([docs/publication.md](docs/publication.md)) |
@@ -72,7 +73,9 @@ The triggers stay in the caller, so a repository decides when a workflow runs. T
 stay plain templates and are not reusable: `scorecard.yml` (scorecard-action verifies the workflow
 file itself and allows no `run:` steps and only listed actions in its job), and `claude.yml` /
 `claude-code-review.yml` (the Claude action exchanges an app token for the calling repository's
-workflow, which is not verified to work from a reusable workflow).
+workflow, which is not verified to work from a reusable workflow). The job of
+`claude-code-review.yml` is the composite action `common/claude-review`, which runs inside the
+calling repository's workflow.
 
 ## Using it in a repository
 

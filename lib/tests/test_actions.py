@@ -66,13 +66,20 @@ class ActionsTest(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertIn("workflow_call:", path.read_text(encoding="utf-8"))
 
-    def test_every_workflow_template_calls_a_reusable_workflow_that_exists(self):
+    def test_every_workflow_template_calls_an_action_or_reusable_workflow_that_exists(self):
         for path in TEMPLATE_WORKFLOWS:
             for target in USES.findall(path.read_text(encoding="utf-8")):
                 if target.startswith("bernardladenthin/actions/"):
                     with self.subTest(f"{path.name}: {target}"):
                         local = target[len("bernardladenthin/actions/"):].split("@")[0]
-                        self.assertTrue((ROOT / local).is_file(), local)
+                        found = ROOT / local if local.endswith(".yml") else ROOT / local / "action.yml"
+                        self.assertTrue(found.is_file(), local)
+
+    def test_the_model_of_the_claude_review_is_named_in_the_action_only(self):
+        self.assertIn("--model ${{ inputs.model }}", (ROOT / "common/claude-review/action.yml").read_text(encoding="utf-8"))
+        for path in TEMPLATE_WORKFLOWS:
+            with self.subTest(path.name):
+                self.assertNotIn("--model", path.read_text(encoding="utf-8"))
 
     def test_every_workflow_template_pins_by_commit(self):
         # A template is the text a new repository starts from (`templates --write`), so its refs
