@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Bernard Ladenthin <bernard.ladenthin@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Claude Code answers a mention
+description: >-
+  Checks out the repository and has Claude do what the comment, review or issue that mentions it
+  asks for; it can read the CI results of a pull request. The model and the version of
+  claude-code-action live here, for every repository. A composite action for the reason given in
+  common/claude-review. The job decides which events reach it and needs `contents: read`,
+  `pull-requests: read`, `issues: read`, `actions: read` and `id-token: write`; the caller is
+  templates/common/.github/workflows/claude.yml.
+inputs:
+  anthropic-api-key:
+    description: The API key (pass a secret).
+    required: true
+  model:
+    description: The model that answers.
+    required: false
+    default: claude-haiku-5-5
+runs:
+  using: composite
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 1
+    - name: Run Claude Code
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+      with:
+        anthropic_api_key: ${{ inputs.anthropic-api-key }}
+        # lets Claude read CI results on pull requests
+        additional_permissions: |
+          actions: read
+        claude_args: '--model ${{ inputs.model }}'

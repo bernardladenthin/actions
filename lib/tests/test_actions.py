@@ -75,11 +75,19 @@ class ActionsTest(unittest.TestCase):
                         found = ROOT / local if local.endswith(".yml") else ROOT / local / "action.yml"
                         self.assertTrue(found.is_file(), local)
 
-    def test_the_model_of_the_claude_review_is_named_in_the_action_only(self):
-        self.assertIn("--model ${{ inputs.model }}", (ROOT / "common/claude-review/action.yml").read_text(encoding="utf-8"))
+    def test_the_claude_actions_run_the_same_model_and_version_and_no_template_names_one(self):
+        actions = [(ROOT / "common" / name / "action.yml").read_text(encoding="utf-8")
+                   for name in ("claude-assistant", "claude-review")]
+        for text in actions:
+            self.assertIn("--model ${{ inputs.model }}", text)
+        for pattern in (r"default: (claude-\S+)", r"(anthropics/claude-code-action@.*)"):
+            found = [re.findall(pattern, text) for text in actions]
+            self.assertEqual(found[0], found[1])
+            self.assertEqual(len(found[0]), 1, pattern)
         for path in TEMPLATE_WORKFLOWS:
             with self.subTest(path.name):
                 self.assertNotIn("--model", path.read_text(encoding="utf-8"))
+                self.assertNotIn("anthropics/", path.read_text(encoding="utf-8"))
 
     def test_every_workflow_template_pins_by_commit(self):
         # A template is the text a new repository starts from (`templates --write`), so its refs
